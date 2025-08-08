@@ -1,0 +1,36 @@
+@startuml
+' C4 Component Diagram: Rates Integration Service and Exporter
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+Person(agent, "Оператор КЦ")
+System_Boundary(cc_sys, "Система кол‑центра") {
+  Container(cc_ui, "CC UI", "React", "Экран ставок")
+  Container(cc_be, "CC Backend", "Spring Boot", "Клиент к API ставок; кэш на стороне КЦ (5 мин)")
+}
+
+System_Boundary(rates, "Сервис интеграции ставок") {
+  Container(r_api, "Rates API", "Java/.NET", "GET /rates; кэш (in‑memory/Redis); авторизация mTLS/OAuth2")
+  Container(r_export, "Rates Exporter", "Java/.NET + Scheduler", "Экспорт CSV/JSON на SFTP; подпись/хэш; ретраи")
+}
+
+System_Boundary(abs_sys, "АБС") {
+  Container(abs_view, "ABS View/Package", "PL/SQL", "Оптимизированное чтение ставок (read‑only)")
+  ContainerDb(abs_db, "ABS DB", "Oracle", "Ставки и справочники")
+}
+
+System_Ext(sftp, "SFTP (DMZ)", "SFTP", "Каталог публикации файлов ставок")
+System_Ext(partner_cc, "Система партнёрского КЦ", "External", "Импорт файлов ставок")
+
+Rel(agent, cc_ui, "Просмотр ставок", "UI")
+Rel(cc_ui, cc_be, "Запрос ставок")
+Rel(cc_be, r_api, "GET /rates", "REST/TLS")
+Rel(r_api, abs_view, "Чтение ставок", "SQL/PLSQL")
+Rel(abs_view, abs_db, "SQL")
+Rel(r_export, abs_view, "Чтение ставок для экспорта", "SQL/PLSQL")
+Rel(r_export, sftp, "Публикация файла ставок", "SFTP")
+Rel(partner_cc, sftp, "Загрузка файла ставок", "SFTP")
+
+SHOW_LEGEND()
+@enduml 

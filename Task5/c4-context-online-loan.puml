@@ -1,0 +1,31 @@
+@startuml
+' C4 Context Diagram: Online Loan Application
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+LAYOUT_WITH_LEGEND()
+
+Person(applicant, "Клиент", "Подаёт онлайн‑заявку")
+Person(backoffice, "Бэк‑офис кредитов", "Разбор исключений/доп.проверка")
+
+System_Boundary(bank, "Банк 'Стандарт'") {
+  System(front_bff, "BFF/Frontend API", "Node.js/.NET", "API для веб/моб. клиетов")
+  System(loan_app, "Сервис онлайн‑заявки", "Java/.NET", "Оркестрация этапов заявки, хранение состояний")
+  System(abs_loans, "АБС (кредиты)", "Oracle", "Заявка/договор, расчёт графика")
+  System(notify, "Уведомления", "SMS/Email/Push", "Рассылка статусов")
+}
+
+System_Ext(kyc, "KYC/AML Провайдер", "External", "Идентификация, проверки 115‑ФЗ")
+System_Ext(score, "Скоринговый сервис", "External/Internal", "Кредитное решение")
+System_Ext(esign, "Провайдер e‑signature", "External", "Подписание согласий/оферты")
+
+Rel(applicant, front_bff, "Создание/обновление заявки", "HTTPS/TLS + OAuth2")
+Rel(front_bff, loan_app, "REST API", "HTTPS/TLS")
+Rel(loan_app, kyc, "Идентификация клиента", "HTTPS/mTLS")
+Rel(loan_app, score, "Скоринг заявки", "HTTPS/mTLS")
+Rel(loan_app, esign, "Подписание", "HTTPS/mTLS")
+Rel(loan_app, abs_loans, "Регистрация заявки/договора", "HTTPS/mTLS or ESB")
+Rel(loan_app, notify, "Отправка уведомлений", "Async/API")
+Rel(backoffice, loan_app, "Обработка исключений/запрос доп.доков", "Web UI/Back‑office")
+
+SHOW_LEGEND()
+@enduml 

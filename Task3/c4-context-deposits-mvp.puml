@@ -1,0 +1,32 @@
+@startuml
+' C4 Context Diagram for Deposits MVP
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+LAYOUT_WITH_LEGEND()
+
+Person(customer, "Клиент банка", "Подаёт заявку на депозит онлайн")
+Person(cc_agent, "Сотрудник кол‑центра", "Обзванивает лиды, может предложить особые условия")
+Person(bo_deposits, "Бэк‑офис депозитов", "Обрабатывает заявки в АБС")
+
+System_Boundary(bank, "Банк 'Стандарт'") {
+  System(ib, "Интернет‑банк", "ASP.NET MVC 4.5 + MS SQL", "Онлайн оформление депозита, СМС подтверждение")
+  System(web, "Сайт", "PHP/React", "Лид‑форма депозитов, список ставок")
+  System(cc, "Система кол‑центра", "React + Spring Boot + PostgreSQL", "Работа с обращениями и лидами")
+  System(abs, "АБС", "Oracle", "Учёт счетов, депозиты, операции; обработка заявок")
+  System_Ext(queue, "Очередь сообщений (MVP)", "RabbitMQ/DB‑таски", "Асинхронная интеграция ИБ↔АБС")
+  System_Ext(sms, "СМС‑шлюз", "SMPP/HTTP", "Уведомления клиенту")
+}
+
+Rel(customer, web, "Просмотр ставок, отправка лида", "TLS")
+Rel(customer, ib, "Подача заявки на депозит, СМС‑подтверждение", "TLS")
+Rel(web, cc, "Лид на звонок", "REST/TLS")
+Rel(cc_agent, cc, "Обработка лида", "UI")
+Rel(ib, queue, "Публикация заявки", "AMQP/DB‑таски")
+Rel(queue, abs, "Доставка и обработка заявки", "коннектор/адаптер")
+Rel(bo_deposits, abs, "Работа с заявкой, подтверждение условий", "UI")
+Rel(abs, sms, "СМС клиенту о ставке/открытии", "SMPP/HTTP")
+Rel_Back(abs, ib, "Статусы/результат", "через очередь/интеграцию")
+Rel(sms, customer, "СМС уведомления")
+
+SHOW_LEGEND()
+@enduml 
