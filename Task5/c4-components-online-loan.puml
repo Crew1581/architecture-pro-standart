@@ -1,0 +1,45 @@
+@startuml
+' C4 Component Diagram: Online Loan Application Service
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+Person(applicant, "Клиент")
+
+System_Boundary(frontend, "Клиентские приложения") {
+  Container(web, "Web UI", "React/Next.js", "Формы заявки, загрузка документов, отслеживание статуса")
+  Container(mobile, "Mobile App", "iOS/Android", "Подача заявки, e‑sign, пуш‑уведомления")
+  Container(bff, "BFF/Frontend API", "Node.js/.NET", "Адаптация API под UI, анти‑чёрный ящик")
+}
+
+System_Boundary(loan, "Сервис онлайн‑заявки") {
+  Container(app_api, "Application API", "Java/.NET", "REST API; аутентификация/авторизация")
+  Container(orchestrator, "Workflow Orchestrator", "State machine / Saga", "Состояния и переходы этапов заявки")
+  Container(docsvc, "Documents Service", "Service", "Загрузка/валидация документов, антивирус/ocr (по мере готовности)")
+  ContainerDb(app_db, "Applications DB", "PostgreSQL", "Заявки, этапы, согласия, аудит")
+  Container(files, "Object Storage", "S3‑compatible", "Файлы документов")
+  ContainerAdapter(adp_kyc, "KYC Adapter", "Adapter", "KYC/AML интеграция, идемпотентность, ретраи")
+  ContainerAdapter(adp_score, "Scoring Adapter", "Adapter", "Скоринг интеграция")
+  ContainerAdapter(adp_esign, "E‑Sign Adapter", "Adapter", "Подписание оферты/согласий")
+  ContainerAdapter(adp_abs, "ABS Loans Adapter", "Adapter", "Создание заявки/договора в АБС")
+  ContainerAdapter(adp_notify, "Notification Adapter", "Adapter", "SMS/Email/Push")
+}
+
+Rel(applicant, web, "Работа с заявкой", "HTTPS")
+Rel(applicant, mobile, "Работа с заявкой", "HTTPS")
+Rel(web, bff, "API вызовы")
+Rel(mobile, bff, "API вызовы")
+Rel(bff, app_api, "REST", "HTTPS/TLS")
+Rel(app_api, orchestrator, "Команды/запросы")
+Rel(app_api, docsvc, "Загрузка/получение документов")
+Rel(orchestrator, app_db, "CRUD")
+Rel(docsvc, files, "PUT/GET")
+
+Rel(orchestrator, adp_kyc, "KYC")
+Rel(orchestrator, adp_score, "Scoring")
+Rel(orchestrator, adp_esign, "E‑Sign")
+Rel(orchestrator, adp_abs, "ABS Loans")
+Rel(orchestrator, adp_notify, "Notify")
+
+SHOW_LEGEND()
+@enduml 

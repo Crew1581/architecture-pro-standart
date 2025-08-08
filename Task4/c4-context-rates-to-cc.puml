@@ -1,0 +1,28 @@
+@startuml
+' C4 Context Diagram: Rates to Contact Center (and Partner CC)
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+LAYOUT_WITH_LEGEND()
+
+Person(agent, "Оператор кол‑центра", "Консультирует клиента по ставкам")
+Person(partner_agent, "Оператор партнёрского КЦ", "Консультирует по ставкам из внешней системы")
+
+System_Boundary(bank, "Банк 'Стандарт'") {
+  System(abs, "АБС (модуль ставок)", "Oracle", "Источник истинны ставок")
+  System(ib_core, "ИБ Core (SMS)", ".NET", "Не участвует напрямую, указан для контекста")
+  System(cc, "Система кол‑центра", "React + Spring Boot", "Интерфейс оператора, читает ставки по API")
+  System(rates_api, "Сервис интеграции ставок", "Java/.NET", "Чтение ставок из АБС; API только на чтение; кэш")
+  System_Ext(sftp, "SFTP (DMZ)", "SFTP", "Площадка публикации файлов со ставками")
+}
+
+System_Ext(partner_cc, "Система партнёрского КЦ", "External", "Импортирует файлы со ставками")
+
+Rel(agent, cc, "Просмотр ставок", "UI")
+Rel(cc, rates_api, "GET /rates", "REST/TLS + mTLS/OAuth2")
+Rel(rates_api, abs, "Чтение ставок", "SQL/PLSQL + кэш")
+Rel(rates_api, sftp, "Публикация файла ставок (CSV/JSON)", "SFTP")
+Rel(partner_cc, sftp, "Загрузка файла ставок", "SFTP (ключи)")
+Rel(partner_agent, partner_cc, "Просмотр ставок", "UI")
+
+SHOW_LEGEND()
+@enduml 

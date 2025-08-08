@@ -1,0 +1,39 @@
+@startuml
+' C4 Container Diagram for Deposits MVP (detail: Internet Bank, ABS)
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+LAYOUT_WITH_LEGEND()
+
+Person(customer, "Клиент", "Подаёт заявку на депозит")
+
+System_Boundary(ib_sys, "Интернет‑банк") {
+  Container(ib_web, "IB Web (UI)", "ASP.NET MVC", "Экран депозитов, форма заявки, СМС подтверждение")
+  Container(ib_backend, "IB Backend (Monolith)", "C#/.NET", "Обработка заявки, публикация в очередь, получение статусов")
+  ContainerDb(ib_db, "IB DB", "MS SQL", "Профили, счета, заявки (IB side)")
+  Container(ib_sms_core, "IB Core SMS", ".NET", "Отправка СМС через шлюз (reuse)")
+}
+
+System_Boundary(abs_sys, "АБС") {
+  Container(abs_app, "ABS App", "Oracle Forms/Java", "Бизнес‑логика депозитов, рабочие места бэк‑офиса")
+  ContainerDb(abs_db, "ABS DB", "Oracle", "Счета, депозиты, операции, ставки")
+}
+
+System(web, "Сайт", "PHP/React", "Лид‑форма")
+System(cc, "Система кол‑центра", "React + Spring Boot", "Работа с лидами")
+System_Ext(queue, "Очередь сообщений (MVP)", "RabbitMQ/DB‑таски", "Асинхронная интеграция")
+System_Ext(sms, "СМС‑шлюз", "SMPP/HTTP", "Уведомления")
+
+Rel(customer, ib_web, "Просмотр ставок, заявка", "HTTPS/TLS")
+Rel(ib_web, ib_backend, "REST/in‑proc")
+Rel(ib_backend, ib_db, "SQL")
+Rel(ib_backend, queue, "Publish: заявка на депозит", "AMQP/DB‑таски")
+Rel(queue, abs_app, "Consume: заявка на депозит", "адаптер/интеграция")
+Rel(abs_app, abs_db, "SQL")
+Rel_Back(abs_app, queue, "Статус/результат обработки", "Event")
+Rel_Back(queue, ib_backend, "Consume: статус заявки")
+Rel(ib_backend, ib_sms_core, "Отправка СМС события")
+Rel(ib_sms_core, sms, "SMPP/HTTP")
+Rel(web, cc, "Лид", "REST/TLS")
+
+SHOW_LEGEND()
+@enduml 
